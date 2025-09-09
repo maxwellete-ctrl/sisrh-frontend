@@ -1,0 +1,139 @@
+body {
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-family: "Roboto", sans-serif;
+}
+
+.background-blur {
+    inset: 0;
+    position: fixed;
+    background-image: url(../Imagem/Imagem-1.jpeg);
+    background-repeat: no-repeat;
+    background-size: cover;
+    background-position: center center;
+    filter: blur(5px);
+    z-index: -1;
+}
+
+.page-wrapper {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+h1, h2, h3, h4 {
+    color: #FFFFFF;
+}
+
+.site-header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    font-size: 16px;
+}
+
+.main-nav__link {
+    color: #FFFFFF;
+    padding: 10px 20px;
+    font-size: 16px;
+    border-radius: 5px;
+    cursor: pointer;
+    margin: 5px;
+    text-decoration: none;
+}
+
+.main-nav__link--dashboard {
+    background-color: #FB7E00;
+}
+
+.main-nav__link--cadastro {
+    background-color: #ffcc3f;
+    border: 2px solid rgb(59, 56, 56);
+    color: #000000;
+}
+
+.main-nav__link--funcionarios {
+    background-color: #d1dfd2;
+}
+
+.main-nav__link--departamentos {
+    background-color: #79b4b0;
+}
+
+.card {
+    display: flex;
+    padding: 30px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    background-color: rgba(255, 255, 255, 0.2);
+    border: 1px solid rgba(255, 255, 255, 0.3); 
+    border-radius: 15px;
+    backdrop-filter: blur(20px);
+}
+
+.card__header {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 15px 10px;
+    align-items: center;
+    color: #FFFFFF;
+    padding: 10px;
+}
+
+.form-grid__field {
+    border: none;
+    border-radius: 6px;
+    border-bottom: 2px solid white;
+    background-color: rgba(255, 255, 255, 0.2);
+    padding: 12px;
+    color: #3b3838;
+    width: 100%;
+}
+
+.form-grid__field::placeholder {
+    color: #3b3838;
+    opacity: 0.8;
+}
+
+.form-grid__field:focus {
+    outline: none;
+    border-bottom-color: #FB7E00;
+}
+
+.form-grid__footer {
+    display: flex;
+    justify-content: center;
+    grid-column: 1 / -1;
+}
+
+.button--submit {
+    background-color: #9fc089;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    color: white;
+    width: 100%;
+    padding: 12px;
+    font-size: 16px;
+    font-weight: bold;
+}
+
+.fa-user-plus {
+    color: #FFFFFF; 
+}

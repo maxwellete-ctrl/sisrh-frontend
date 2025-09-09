@@ -1,0 +1,14 @@
+# itens locais / backups
+frontend.rar
+*.zip
+.vscode/
+.DS_Store
+Thumbs.db
+
+# se existir ambiente Python por perto
+venv/
+.env
+__pycache__/
+
+# logs temporários (se aparecerem)
+*.log

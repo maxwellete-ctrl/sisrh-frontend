@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Cadastro - RH</title>
+  <link rel="stylesheet" href="./CSS/Cadastro.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet"/>
+</head>
+<body>
+  <div class="background-blur"></div>
+  <div class="page-wrapper">
+    <div class="site-header">
+      <h1>Sistema de RH</h1>
+      <h3>Gestão completa de Recursos Humanos</h3>
+      <div class="main-nav">
+        <a class="main-nav__link main-nav__link--dashboard" href="Dashboard.HTML">Dashboard</a>
+        <a class="main-nav__link main-nav__link--cadastro" href="Cadastro.HTML">Cadastro</a>
+        <a class="main-nav__link main-nav__link--funcionarios" href="funcionarios.HTML">Funcionários</a>
+        <a class="main-nav__link main-nav__link--departamentos" href="Departamentos.HTML">Departamentos</a>
+        <a class="main-nav__link" id="btnSair" href="#">Sair</a>
+      </div>
+    </div>
+
+    <h2>Cadastro de Funcionários</h2>
+    <h4>Adicione um novo funcionário ao sistema</h4>
+
+    <div class="card">
+      <div class="card__header">
+        <i class="fa-solid fa-user-plus"></i>
+        <h3>Dados do Funcionário</h3>
+      </div>
+
+      <div class="form-grid">
+        <label for="nomeFuncionario">Nome Completo *</label>
+        <input class="form-grid__field" type="text" id="nomeFuncionario" placeholder="Digite o nome completo">
+
+        <label for="cpf">CPF *</label>
+        <input class="form-grid__field" type="text" id="cpf" placeholder="000.000.000-00">
+
+		<label for="cargo">Cargo *</label>
+		<select class="form-grid__field" id="cargo">
+		  <option value="" disabled selected>Selecione um cargo</option>
+		  <option value="Mecânico Sênior">Mecânico Sênior</option>
+		  <option value="Mecânico Pleno">Mecânico Pleno</option>
+		  <option value="Mecânico Júnior">Mecânico Júnior</option>
+		</select>
+
+		<label for="setor">Setor *</label>
+		<select class="form-grid__field" id="setor">
+		  <option value="" disabled selected>Selecione um setor</option>
+		  <option value="Recursos Humanos">Recursos Humanos</option>
+		  <option value="Tecnologia">Tecnologia</option>
+		  <option value="Financeiro">Financeiro</option>
+		  <option value="Manutenção">Manutenção</option>
+		</select>
+
+        <label for="dtAdmi">Data de Admissão *</label>
+        <input class="form-grid__field" type="date" id="dtAdmi">
+
+        <label for="salario">Salário *</label>
+        <input class="form-grid__field" type="text" id="salario" placeholder="R$ 0,00">
+
+        <label for="endereco">Endereço *</label>
+        <input class="form-grid__field" type="text" id="endereco" placeholder="Digite o endereço completo">
+
+        <label for="telefone">Telefone *</label>
+        <input class="form-grid__field" type="text" id="telefone" placeholder="(00)00000-0000">
+
+        <label for="email">E-mail *</label>
+        <input class="form-grid__field" type="email" id="email" placeholder="ex.: joao@empresa.com">
+
+        <div class="form-grid__footer">
+          <button class="button button--submit" id="btnCadastrar">Cadastrar Funcionário</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- URL base da API -->
+  <script src="./js/config.js"></script>
+  <script src="./js/auth.js"></script>
+  <script>
+  // ===== utilidades =====
+  function getAuthBasicOrRedirect() {
+    const a = localStorage.getItem("authBasic");
+    if (!a) {
+      alert("Faça login primeiro.");
+      window.location.href = "Login.HTML";
+      return null;
+    }
+    return a;
+  }
+
+  // envia para a rota oficial de criação; se não existir, tenta alternativas
+  async function postFuncionario(authBasic, payload) {
+    const caminhos = [
+      "/funcionarios/criar",          // rota detectada pelo seu log (422)
+      "/api/funcionarios/criar",
+      "/funcionarios",
+      "/api/funcionarios"
+    ];
+    for (const rota of caminhos) {
+      try {
+        const resp = await fetch(`${BASE_URL}${rota}`, {
+          method: "POST",
+          headers: {
+            "Authorization": authBasic,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(payload)
+        });
+        console.log("POST", rota, "→", resp.status, payload);
+        if (resp.ok) return await resp.json().catch(() => ({}));
+        try { console.log("Erro", rota, await resp.text()); } catch {}
+      } catch (e) {
+        console.log("Falha em", rota, e);
+      }
+    }
+    return null;
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    const btn = document.getElementById("btnCadastrar");
+    btn.addEventListener("click", async () => {
+      const authBasic = getAuthBasicOrRedirect();
+      if (!authBasic) return;
+
+      // coleta
+      const nome      = document.getElementById("nomeFuncionario").value.trim();
+      const cpf       = document.getElementById("cpf").value.trim();
+      const cargo     = document.getElementById("cargo").value;
+      const setor     = document.getElementById("setor").value;
+      const dtAdmi    = document.getElementById("dtAdmi").value;
+      const salario   = document.getElementById("salario").value.trim();
+      const endereco  = document.getElementById("endereco").value.trim();
+      const telefone  = document.getElementById("telefone").value.trim();
+      const email     = document.getElementById("email").value.trim();
+
+      if (!nome || !cpf || !cargo || !setor || !dtAdmi || !salario || !endereco || !telefone || !email) {
+        alert("Preencha todos os campos obrigatórios (*)");
+        return;
+      }
+
+      btn.disabled = true;
+      const original = btn.textContent;
+      btn.textContent = "Enviando...";
+
+      try {
+        // payload exatamente com os campos que a sua API cobrou no 422
+        const payload = {
+          nome,
+          cpf,
+          cargo,
+          setor,
+          data_admissao: dtAdmi,
+          salario,
+          endereco,
+          telefone,
+          email
+        };
+
+        const resp = await postFuncionario(authBasic, payload);
+        if (!resp) {
+          alert("Não consegui cadastrar. Veja o Console (F12) para os detalhes e me envie.");
+          return;
+        }
+
+        alert("Funcionário cadastrado com sucesso!");
+        window.location.href = "funcionarios.HTML";
+      } catch (e) {
+        console.error(e);
+        alert("Erro de conexão ao cadastrar.");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = original;
+      }
+    });
+  });
+  </script>
+  <!-- scripts globais (com fallback para js/js/...) -->
+<script>
+(function () {
+  function inject(src, cb){ var s=document.createElement('script'); s.src=src; s.onload=cb; s.onerror=cb; document.body.appendChild(s); }
+  inject('./js/config.js', function () { if (typeof BASE_URL === 'undefined') inject('./js/js/config.js', function(){}); });
+  inject('./js/auth.js',   function () { if (typeof logout   !== 'function') inject('./js/js/auth.js',   function(){}); });
+})();
+</script>
+
+<!-- garante o botão Sair e liga o clique (fallback caso auth.js não carregue) -->
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  // Protege a página (opcional): sem login -> Login
+  if (!localStorage.getItem('authBasic')) { window.location.href = 'Login.HTML'; return; }
+
+  // Garante que exista o link Sair no menu
+  var nav = document.querySelector('.main-nav');
+  if (nav && !document.getElementById('btnSair')) {
+    var a = document.createElement('a');
+    a.className = 'main-nav__link'; a.id = 'btnSair'; a.href = '#'; a.textContent = 'Sair';
+    nav.appendChild(a);
+  }
+
+  // Liga o clique mesmo sem auth.js
+  document.addEventListener('click', function (e) {
+    if (e.target && e.target.id === 'btnSair') {
+      e.preventDefault();
+      if (typeof logout === 'function') logout();
+      else { localStorage.removeItem('authBasic'); window.location.href = 'Login.HTML'; }
+    }
+  });
+});
+</script>
+</body>
+</html>

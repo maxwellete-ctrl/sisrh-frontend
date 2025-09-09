@@ -1,0 +1,168 @@
+body {
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-family: "Roboto", sans-serif;
+}
+
+.background-blur {
+    inset: 0;
+    position: fixed;
+    background-image: url(../Imagem/Imagem-1.jpeg);
+    background-repeat: no-repeat;
+    background-size: cover;
+    background-position: center center;
+    filter: blur(5px);
+    z-index: -1;
+}
+
+.page-wrapper {
+    position: relative;
+    z-index: 1;
+}
+
+.main-content {
+    display: inline-flex;
+    flex-direction: column;
+}
+
+h1, h2, h3, h4 {
+    color: #FFFFFF;
+}
+
+.site-header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    font-size: 16px;
+}
+
+.main-nav__link {
+    color: #FFFFFF;
+    padding: 10px 20px;
+    font-size: 16px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    margin: 5px;
+    text-decoration: none;
+}
+
+.main-nav__link--dashboard { 
+    background-color: #FB7E00;
+    border: 2px solid #3b3838;
+    color: #000000;
+}
+
+.main-nav__link--cadastro {
+    background-color: #ffcc3f;
+}
+
+.main-nav__link--funcionarios { 
+    background-color: #d1dfd2; 
+}
+
+.main-nav__link--departamentos {
+    background-color: #79b4b0;
+}
+
+.card {
+    display: inline-flex;
+    padding: 20px;
+    flex-direction: column;
+    gap: 10px;
+    background-color: rgba(255, 255, 255, 0.2);
+    border: 1px solid rgba(255, 255, 255, 0.3); 
+    border-radius: 15px;
+    backdrop-filter: blur(20px);
+}
+
+.card__header {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+}
+
+.card__body {
+    display: flex;
+    flex-direction: row;
+    gap: 10px;
+    justify-content: center;
+    align-items: center;
+}
+
+.button {
+    padding: 10px 20px; 
+    border-radius: 5px;
+    border: none;
+    cursor: pointer;
+}
+
+.button--report-active {
+    background-color: #FB7E00;
+    color: #FFFFFF;
+}
+
+.button--report-inactive {
+    background-color: #ffcc3f;
+    color: #FFFFFF;
+}
+
+.button--report-new {
+    background-color: #9fc089;
+    color: #000000;
+}
+
+.stats-grid {
+    display: inline-flex;
+    padding: 10px 20px;
+    flex-direction: row;
+    justify-content: space-around;
+    gap: 10px;
+}
+
+.stats-grid__item {
+    background-color: rgba(255, 255, 255, 0.2);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    border-radius: 5px;
+    backdrop-filter: blur(20px);
+    padding: 10px 20px;
+    color: #FFFFFF;
+}
+
+.department-card {
+    padding: 10px 20px; 
+    border-radius: 5px;
+}
+
+.department-card--director {
+    background-color: #FB7E00;
+    color: #FFFFFF;
+}
+
+.department-card--commercial {
+    background-color: #ffcc3f;
+    color: #FFFFFF;
+}
+
+.department-card--finance {
+    background-color: #D1DFD2;
+    color: #ffffff;
+}
+
+.department-card--hr {
+    background-color: #9fc089;
+    color: #000000;
+}
+
+.department-card--tech { background-color: #79b4b0;
+    color: #FFFFFF;
+}
+
+.fa-file-lines, .fa-building {
+    color: #FFFFFF;
+}

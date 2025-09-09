@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Login</title>
+
+  <link rel="stylesheet" href="./CSS/Login.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet"/>
+</head>
+<body>
+  <div class="background-blur"></div>
+
+  <div class="login-card">
+    <div class="login-card__header">
+      <h2>LOGIN</h2>
+    </div>
+
+    <div class="login-card__body">
+      <div class="input-group">
+        <i class="fa-solid fa-envelope"></i>
+        <input class="input-group__field" type="email" placeholder="Nome, CPF ou ID" />
+      </div>
+      <div class="input-group">
+        <i class="fa-solid fa-lock"></i>
+        <input class="input-group__field" type="password" placeholder="Senha" />
+      </div>
+    </div>
+
+    <div class="login-card__footer">
+      <!-- continua visualmente como link, mas o JS impede o redirecionamento automático -->
+      <a class="button--login" href="Dashboard.HTML">ENTRAR</a>
+    </div>
+  </div>
+
+  <!-- 1) Carrega a URL da API -->
+  <script src="./js/config.js"></script>
+  <script src="./js/auth.js"></script>
+  <script>
+document.addEventListener("DOMContentLoaded", () => {
+  const btn = document.querySelector(".button--login");
+  btn.addEventListener("click", async (e) => {
+    e.preventDefault();
+
+    const inputs = document.querySelectorAll(".input-group__field");
+    const username = inputs[0]?.value?.trim();
+    const password = inputs[1]?.value?.trim();
+    if (!username || !password) { alert("Preencha usuário e senha."); return; }
+
+    const authBasic = "Basic " + btoa(`${username}:${password}`);
+
+    // 1) salva primeiro (para as próximas páginas verem)
+    localStorage.setItem("authBasic", authBasic);
+
+    try {
+      // 2) valida credenciais batendo em um endpoint que SEMPRE existe
+      //    (openapi.json é a especificação da API da FastAPI)
+      const resp = await fetch(`${BASE_URL}/openapi.json`, {
+        method: "GET",
+        headers: { "Authorization": authBasic }
+      });
+
+      if (!resp.ok) {
+        // se não validou, apaga e avisa
+        localStorage.removeItem("authBasic");
+        alert(`Usuário/senha não validados (status ${resp.status}).`);
+        return;
+      }
+
+      // ok → segue
+      window.location.href = "Dashboard.HTML";
+    } catch (err) {
+      localStorage.removeItem("authBasic");
+      console.error(err);
+      alert("Erro de conexão com o servidor.");
+    }
+  });
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - RH</title>
+    <link rel="stylesheet" href="./CSS/Dashboard.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="background-blur"></div>
+    <div class="page-wrapper">
+        <div class="main-content">
+            
+            <div class="site-header">
+                <h1>Sistema de RH</h1>
+                <h3>Gestão completa de Recursos Humanos</h3>
+                <div class="main-nav">
+                    <a class="main-nav__link main-nav__link--dashboard" href="Dashboard.HTML">Dashboard</a>
+                    <a class="main-nav__link main-nav__link--cadastro" href="Cadastro.HTML">Cadastro</a>
+                    <a class="main-nav__link main-nav__link--funcionarios" href="funcionarios.HTML">Funcionários</a>
+                    <a class="main-nav__link main-nav__link--departamentos" href="Departamentos.HTML">Departamentos</a>
+                    <a class="main-nav__link" id="btnSair" href="#">Sair</a>
+                </div>
+            </div>
+            
+            <h2>Dashboard</h2>
+            <h4>Visão geral dos Recursos Humanos da empresa</h4>
+
+            <div class="card">
+                <div class="card__header">
+                    <i class="fa-regular fa-file-lines"></i>
+                    <h3>Relatórios</h3>
+                </div>
+                <div class="card__body">
+                    <button class="button button--report-active"><i class="fa-solid fa-download"></i> Funcionários Ativos</button>
+                    <button class="button button--report-inactive"><i class="fa-solid fa-download"></i> Funcionários Inativos</button>  
+                    <button class="button button--report-new"><i class="fa-solid fa-download"></i> Novas contratações</button>
+                </div>
+            </div>
+            <br>
+            
+            <div class="stats-grid">
+                <div class="stats-grid__item">Total de Funcionários <i class="fa-solid fa-users"></i></div>
+                <div class="stats-grid__item">Departamentos <i class="fa-regular fa-building"></i></div>
+                <div class="stats-grid__item">Contratações 2025 <i class="fa-solid fa-arrow-trend-up"></i></div>
+                <div class="stats-grid__item">Folha de Pagamento <i class="fa-regular fa-file-lines"></i></div>
+            </div>
+            <br>    
+            
+            <div class="card">
+                <div class="card__header">
+                    <i class="fa-regular fa-building"></i>
+                    <h3>Divisão por Departamentos</h3>
+                </div>
+                <div class="card__body">
+                    <div class="department-card department-card--director">Diretor <p>funcionários</p></div>
+                    <div class="department-card department-card--commercial">Comercial <p>funcionários</p></div>
+                    <div class="department-card department-card--finance">Financeiro <p>funcionários</p></div>
+                    <div class="department-card department-card--hr">Recursos Humanos <p>funcionários</p></div>
+                    <div class="department-card department-card--tech">Tecnologia <p>funcionários</p></div>
+                </div>
+            </div>
+        </div>
+    </div>
+<!-- scripts globais (com fallback para js/js/...) -->
+<script src="./js/config.js"></script>
+<script src="./js/auth.js"></script>
+<script>
+  // Protege o Dashboard: sem login -> Login
+  document.addEventListener('DOMContentLoaded', () => {
+    if (!localStorage.getItem('authBasic')) {
+      window.location.href = 'Login.HTML';
+    }
+  });
+</script>
+</body>
+</html>

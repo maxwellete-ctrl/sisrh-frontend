@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quadro de Funcionários - RH</title>
+  <link rel="stylesheet" href="./CSS/funcionarios.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet" />
+  <style>
+    /* modal base (já usado em Ver) */
+    .modal-backdrop{
+      position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;
+      align-items:center;justify-content:center;z-index:9999
+    }
+    .modal{
+      background:#111827;border:1px solid rgba(255,255,255,0.08);
+      border-radius:16px;max-width:760px;width:92%;padding:20px;box-shadow:0 10px 30px rgba(0,0,0,.4)
+    }
+    .modal h3{margin:0 0 12px 0}
+    .modal .grid{display:grid;grid-template-columns:1fr 2fr;gap:10px}
+    .modal .actions{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}
+    .btn{padding:8px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.1);cursor:pointer;background:#0f172a}
+    .btn--danger{background:#7f1d1d}
+    .btn--primary{background:#1f2937}
+    .hidden{display:none}
+    table td .row-actions{display:flex;gap:8px}
+    .input{background:#0b1220;border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:8px;color:#fff}
+    .label{opacity:.8;align-self:center}
+  </style>
+</head>
+<body>
+  <div class="background-blur"></div>
+  <div class="page-wrapper">
+    <div class="main-content">
+
+      <div class="site-header">
+        <h1>Sistema de RH</h1>
+        <h3>Gestão completa de Recursos Humanos</h3>
+        <div class="main-nav">
+          <a class="main-nav__link main-nav__link--dashboard" href="Dashboard.HTML">Dashboard</a>
+          <a class="main-nav__link main-nav__link--cadastro" href="Cadastro.HTML">Cadastro</a>
+          <a class="main-nav__link main-nav__link--funcionarios" href="funcionarios.HTML">Funcionários</a>
+          <a class="main-nav__link main-nav__link--departamentos" href="Departamentos.HTML">Departamentos</a>
+          <a class="main-nav__link" id="btnSair" href="#">Sair</a>
+        </div>
+      </div>
+
+      <h2>Funcionários</h2>
+      <h4>Busque e visualize informações dos Funcionários</h4>
+
+      <div class="card">
+        <div class="card__header">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <h2>Buscar Funcionário</h2>
+        </div>
+        <div class="search-form">
+          <input class="search-form__input" id="buscaInput" type="text" placeholder="Digite o nome, CPF ou ID do funcionário" />
+          <button class="search-form__button" id="btnBuscar">Buscar</button>
+        </div>
+      </div>
+
+      <div id="listaContainer"></div>
+
+    </div>
+  </div>
+
+  <!-- scripts globais -->
+  <script src="./js/config.js"></script>
+  <script src="./js/auth.js"></script>
+
+  <script>
+  // ---------- utilidades ----------
+  function getAuthBasicOrRedirect() {
+    const auth = localStorage.getItem("authBasic");
+    if (!auth) { alert("Faça login primeiro."); window.location.href = "Login.HTML"; return null; }
+    return auth;
+  }
+  const norm = s => (s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+
+  async function getOpenAPI(auth){
+    const r = await fetch(`${BASE_URL}/openapi.json`,{headers:{Authorization:auth}});
+    if(!r.ok) throw new Error("OpenAPI não acessível: "+r.status);
+    return r.json();
+  }
+
+  function escolherRotaGETFuncionario(spec){
+    const paths = spec.paths||{}; let melhor=null,score=-1;
+    for(const [path,methods] of Object.entries(paths)){
+      const get = methods.get; if(!get) continue;
+      let s=0, p=norm(path), summary=norm(get.summary||""), op=norm(get.operationId||""),
+          tags=Array.isArray(get.tags)? get.tags.map(norm).join(",") : "";
+      if(p.includes("funcion")) s+=4; if(summary.includes("funcion")) s+=3; if(op.includes("funcion")) s+=2; if(tags.includes("funcion")) s+=2;
+      const ok=(get.responses||{})["200"]||(get.responses||{})["201"]; const sch = ok && ok.content && (ok.content["application/json"]||ok.content["application/*+json"])?.schema;
+      if(sch && (sch.type==="array" || sch.items)) s+=3;
+      if(s>score){score=s;melhor=path;}
+    }
+    return melhor;
+  }
+
+  function escolherRotasUPDATEFuncionario(spec){
+    // pega candidatos PUT/PATCH relacionados a "funcion" (preferindo rotas com {id})
+    const paths = spec.paths||{}; const cands=[];
+    for(const [path,methods] of Object.entries(paths)){
+      for (const m of ["put","patch","post"]) {
+        if (!methods[m]) continue;
+        const op = methods[m];
+        const p=norm(path), summary=norm(op.summary||""), tags=Array.isArray(op.tags)? op.tags.map(norm).join(","):"";
+        if (p.includes("funcion") || summary.includes("funcion") || tags.includes("funcion")) {
+          let score = 0;
+          if (p.includes("{") && p.includes("}")) score += 3; // tem path param (id)
+          if (m==="put"||m==="patch") score += 2;
+          cands.push({method:m.toUpperCase(), path, score});
+        }
+      }
+    }
+    cands.sort((a,b)=>b.score-a.score);
+    return cands;
+  }
+
+  function toArrayLike(json){
+    if(Array.isArray(json)) return json;
+    if(json && typeof json==="object"){
+      for(const k of ["funcionarios","results","data","items","content","lista"]) if(Array.isArray(json[k])) return json[k];
+      // objeto único -> vira lista com 1
+      const keys = Object.keys(json);
+      const pareceRegistro = keys.some(k => ["nome","cpf","cargo","setor"].includes(norm(k)));
+      if(pareceRegistro) return [json];
+    }
+    return [];
+  }
+
+  function guessIdKey(row){
+    const prefer = ["id","funcionario_id","id_funcionario","matricula","codigo","code","cpf"];
+    const keys = Object.keys(row);
+    for(const k of prefer) if(keys.includes(k)) return k;
+    return keys[0];
+  }
+
+  function criarCard(tituloHTML, el){
+    const main = document.querySelector(".main-content")||document.body;
+    const card = document.createElement("div"); card.className="card"; card.style.marginTop="16px";
+    const header = document.createElement("div"); header.className="card__header"; header.innerHTML = tituloHTML;
+    const body = document.createElement("div"); body.className="card__body"; body.appendChild(el);
+    card.appendChild(header); card.appendChild(body); main.appendChild(card); return card;
+  }
+
+  function renderTabela(lista){
+    const preferidas = ["id","nome","cpf","cargo","setor","telefone","email","data_admissao","salario","endereco","criado_em","created_at"];
+    const todas = Array.from(new Set(lista.flatMap(o => Object.keys(o))));
+    const cols = [...preferidas.filter(c=>todas.includes(c)), ...todas.filter(c=>!preferidas.includes(c))].slice(0,12);
+
+    const table = document.createElement("table");
+    table.style.width="100%"; table.style.borderCollapse="collapse";
+    const thead = document.createElement("thead"); const trh = document.createElement("tr");
+    cols.forEach(c=>{ const th=document.createElement("th"); th.textContent=c; th.style.textAlign="left"; th.style.padding="8px"; trh.appendChild(th);});
+    const thA=document.createElement("th"); thA.textContent="Ações"; thA.style.textAlign="left"; thA.style.padding="8px"; trh.appendChild(thA);
+    thead.appendChild(trh);
+
+    const tbody = document.createElement("tbody");
+    lista.forEach(item=>{
+      const tr=document.createElement("tr");
+      cols.forEach(c=>{ const td=document.createElement("td"); td.textContent=item[c]!=null?String(item[c]):""; td.style.padding="8px"; td.style.borderTop="1px solid rgba(255,255,255,0.08)"; tr.appendChild(td);});
+      const tdA=document.createElement("td"); tdA.style.padding="8px"; tdA.style.borderTop="1px solid rgba(255,255,255,0.08)";
+      const wrap=document.createElement("div"); wrap.className="row-actions";
+      const bVer=document.createElement("button"); bVer.className="btn"; bVer.textContent="Ver";
+      const bEdit=document.createElement("button"); bEdit.className="btn btn--primary"; bEdit.textContent="Editar";
+      const bDel=document.createElement("button"); bDel.className="btn btn--danger"; bDel.textContent="Excluir";
+      wrap.appendChild(bVer); wrap.appendChild(bEdit); wrap.appendChild(bDel); tdA.appendChild(wrap); tr.appendChild(tdA);
+      tbody.appendChild(tr);
+
+      bVer.addEventListener("click", ()=>abrirDetalhes(item));
+      bEdit.addEventListener("click", ()=>abrirEdicao(item));
+      bDel.addEventListener("click", ()=>excluirRegistro(item));
+    });
+
+    table.appendChild(thead); table.appendChild(tbody);
+    return {table, cols};
+  }
+
+  function abrirDetalhes(row){
+    const modal = document.createElement("div"); modal.className="modal-backdrop";
+    const box = document.createElement("div"); box.className="modal";
+    const h=document.createElement("h3"); h.textContent="Detalhes do Funcionário"; box.appendChild(h);
+    const grid=document.createElement("div"); grid.className="grid";
+    Object.entries(row).forEach(([k,v])=>{
+      const l=document.createElement("div"); l.className="label"; l.textContent=k;
+      const val=document.createElement("div"); val.textContent = v!=null? String(v):"";
+      grid.appendChild(l); grid.appendChild(val);
+    });
+    const actions=document.createElement("div"); actions.className="actions";
+    const fechar=document.createElement("button"); fechar.className="btn"; fechar.textContent="Fechar";
+    actions.appendChild(fechar);
+    box.appendChild(grid); box.appendChild(actions); modal.appendChild(box);
+    document.body.appendChild(modal);
+    fechar.addEventListener("click", ()=> modal.remove());
+    modal.addEventListener("click", (e)=>{ if(e.target===modal) modal.remove(); });
+  }
+
+  function inputRow(labelText, id, value="", type="text"){
+    const l=document.createElement("div"); l.className="label"; l.textContent=labelText;
+    const i=document.createElement("input"); i.className="input"; i.id=id; i.type=type; i.value=value||"";
+    return [l,i];
+  }
+
+  function abrirEdicao(row){
+    const idKey = guessIdKey(row);
+    const idVal = row[idKey];
+
+    const modal = document.createElement("div"); modal.className="modal-backdrop";
+    const box = document.createElement("div"); box.className="modal";
+    const h=document.createElement("h3"); h.textContent=`Editar Funcionário (${idKey}: ${idVal})`; box.appendChild(h);
+
+    const grid=document.createElement("div"); grid.className="grid";
+    const campos = [
+      ["Nome","edit_nome", row.nome],
+      ["CPF","edit_cpf", row.cpf],
+      ["Cargo","edit_cargo", row.cargo],
+      ["Setor","edit_setor", row.setor],
+      ["Telefone","edit_telefone", row.telefone],
+      ["E-mail","edit_email", row.email, "email"],
+      ["Data de Admissão","edit_data_admissao", row.data_admissao || row.dataAdmissao || "" , "date"],
+      ["Salário","edit_salario", row.salario],
+      ["Endereço","edit_endereco", row.endereco]
+    ];
+    campos.forEach(([label,id,val,type])=>{
+      const [l,i]=inputRow(label,id,val,type||"text");
+      grid.appendChild(l); grid.appendChild(i);
+    });
+
+    const actions=document.createElement("div"); actions.className="actions";
+    const salvar=document.createElement("button"); salvar.className="btn btn--primary"; salvar.textContent="Salvar";
+    const cancelar=document.createElement("button"); cancelar.className="btn"; cancelar.textContent="Cancelar";
+    actions.appendChild(cancelar); actions.appendChild(salvar);
+
+    box.appendChild(grid); box.appendChild(actions); modal.appendChild(box);
+    document.body.appendChild(modal);
+
+    cancelar.addEventListener("click", ()=> modal.remove());
+    modal.addEventListener("click", (e)=>{ if(e.target===modal) modal.remove(); });
+
+    salvar.addEventListener("click", async ()=>{
+      const payload = {
+        // usa os mesmos nomes aceitos no cadastro que funcionou
+        nome:        document.getElementById("edit_nome").value.trim(),
+        cpf:         document.getElementById("edit_cpf").value.trim(),
+        cargo:       document.getElementById("edit_cargo").value.trim(),
+        setor:       document.getElementById("edit_setor").value.trim(),
+        telefone:    document.getElementById("edit_telefone").value.trim(),
+        email:       document.getElementById("edit_email").value.trim(),
+        data_admissao: document.getElementById("edit_data_admissao").value,
+        salario:     document.getElementById("edit_salario").value.trim(),
+        endereco:    document.getElementById("edit_endereco").value.trim()
+      };
+
+      // remove campos vazios (para PATCHs parciais)
+      Object.keys(payload).forEach(k => { if (payload[k]==="" || payload[k]==null) delete payload[k]; });
+
+      const ok = await atualizarRegistro(idKey, idVal, payload);
+      if (ok) {
+        alert("Atualizado com sucesso!");
+        modal.remove();
+        await carregarLista();
+      } else {
+        alert("Não consegui atualizar. Veja o Console (F12) e me envie as linhas 'UPDATE ... → status ...'.");
+      }
+    });
+  }
+
+  async function atualizarRegistro(idKey, idVal, payload){
+    const auth = getAuthBasicOrRedirect(); if(!auth) return false;
+
+    // 1) tenta descobrir rotas via OpenAPI
+    let candidatos = [];
+    try {
+      const spec = await getOpenAPI(auth);
+      const candsSpec = escolherRotasUPDATEFuncionario(spec); // [{method,path}]
+      candidatos.push(...candsSpec);
+    } catch (e) { console.log("Sem OpenAPI para update:", e); }
+
+    // 2) fallbacks comuns
+    const fallback = [
+      {method:"PUT",   path:`/funcionarios/${idVal}`},
+      {method:"PATCH", path:`/funcionarios/${idVal}`},
+      {method:"PUT",   path:`/api/funcionarios/${idVal}`},
+      {method:"PATCH", path:`/api/funcionarios/${idVal}`},
+      {method:"PUT",   path:`/funcionarios/atualizar/${idVal}`},
+      {method:"PATCH", path:`/funcionarios/atualizar/${idVal}`},
+      {method:"POST",  path:`/funcionarios/atualizar`, body:{ [idKey]: idVal, ...payload }},
+      {method:"POST",  path:`/funcionarios/editar`,    body:{ [idKey]: idVal, ...payload }},
+      {method:"PUT",   path:`/funcionarios`,           body:{ [idKey]: idVal, ...payload }},
+      {method:"PATCH", path:`/funcionarios`,           body:{ [idKey]: idVal, ...payload }}
+    ];
+    // evita repetidos
+    const vistos = new Set();
+    const lista = [...candidatos, ...fallback].filter(c=>{
+      const key = c.method+" "+c.path;
+      if (vistos.has(key)) return false;
+      vistos.add(key);
+      return true;
+    });
+
+    for (const cand of lista){
+      try{
+        const body = cand.body ? cand.body : payload;
+        const hasPathId = /\{.*\}/.test(cand.path);
+        const path = hasPathId ? cand.path.replace(/\{[^}]+\}/, encodeURIComponent(idVal)) : cand.path;
+
+        const resp = await fetch(`${BASE_URL}${path}`, {
+          method: cand.method,
+          headers: { Authorization: auth, "Content-Type": "application/json" },
+          body: ["PUT","PATCH","POST"].includes(cand.method) ? JSON.stringify(body) : null
+        });
+        console.log("UPDATE", cand.method, path, "→", resp.status, body);
+        if (resp.ok) return true;
+        try { console.log("Erro UPDATE:", await resp.text()); } catch {}
+      } catch(e){
+        console.log("Falha UPDATE", cand, e);
+      }
+    }
+    return false;
+  }
+
+  async function excluirRegistro(row){
+    const auth = getAuthBasicOrRedirect(); if(!auth) return;
+    const idKey = guessIdKey(row);
+    const idVal = row[idKey];
+    if(!confirm(`Excluir funcionário (${idKey}: ${idVal})?`)) return;
+
+    const candidatos = [
+      {method:"DELETE", path:`/funcionarios/${idVal}`},
+      {method:"DELETE", path:`/api/funcionarios/${idVal}`},
+      {method:"DELETE", path:`/funcionarios/deletar/${idVal}`},
+      {method:"POST",   path:`/funcionarios/deletar`, body:{[idKey]: idVal}},
+      {method:"POST",   path:`/funcionarios/excluir`, body:{[idKey]: idVal}}
+    ];
+
+    for (const c of candidatos){
+      try{
+        const resp = await fetch(`${BASE_URL}${c.path}`,{
+          method:c.method,
+          headers:{ Authorization:auth, "Content-Type":"application/json" },
+          body: c.body ? JSON.stringify(c.body) : null
+        });
+        console.log("Excluir", c.method, c.path, "→", resp.status);
+        if (resp.status===200 || resp.status===204){
+          alert("Excluído com sucesso!");
+          await carregarLista();
+          return;
+        } else {
+          try{ console.log("Resposta erro:", await resp.text()); }catch{}
+        }
+      }catch(e){ console.log("Falha ao excluir:", c, e); }
+    }
+    alert("Não consegui excluir. Me envie as linhas do Console (F12) para eu ajustar a rota.");
+  }
+
+  function ligarBusca(lista, cols, wrapper){
+    const input = document.getElementById("buscaInput");
+    const btn = document.getElementById("btnBuscar");
+    if(!input || !btn) return;
+    function filtrar(){
+      const q=(input.value||"").toLowerCase();
+      const filtrada = !q ? lista : lista.filter(row =>
+        cols.some(c => (row[c]!=null ? String(row[c]).toLowerCase() : "").includes(q))
+      );
+      wrapper.innerHTML="";
+      const {table, cols:cols2} = renderTabela(filtrada);
+      wrapper.appendChild(table);
+    }
+    btn.addEventListener("click", filtrar);
+    input.addEventListener("keydown", e=>{ if(e.key==="Enter") filtrar(); });
+  }
+
+  // ---------- carregar lista ----------
+  async function buscarLista(auth){
+    // tenta via OpenAPI; se não, caminhos comuns
+    try{
+      const spec = await getOpenAPI(auth);
+      const rota = escolherRotaGETFuncionario(spec);
+      const candidatos = [];
+      if (rota) candidatos.push(rota);
+      candidatos.push(
+        "/funcionarios","/funcionarios/","/funcionarios/listar","/funcionarios/todos",
+        "/api/funcionarios","/v1/funcionarios"
+      );
+      const vistos=new Set(); const listaRotas=candidatos.filter(r=>vistos.has(r)?false:(vistos.add(r),true));
+      for(const path of listaRotas){
+        const resp = await fetch(`${BASE_URL}${path}`,{headers:{Authorization:auth}});
+        console.log("Tentativa", path, "→ status", resp.status);
+        if(!resp.ok) continue;
+        const json = await resp.json().catch(()=>null);
+        if(!json) continue;
+        const arr = toArrayLike(json);
+        return {arr, json, path};
+      }
+    }catch(e){ console.log("Erro OpenAPI/lista:", e); }
+    return null;
+  }
+
+  async function carregarLista(){
+    const auth = getAuthBasicOrRedirect(); if(!auth) return;
+    const cont = document.getElementById("listaContainer");
+    cont.innerHTML = '<div class="card"><div class="card__body">Carregando funcionários...</div></div>';
+
+    const res = await buscarLista(auth);
+    if(!res){ cont.innerHTML = '<div class="card"><div class="card__body">Não consegui localizar a rota de listagem. Veja o Console (F12) e me envie as linhas "Tentativa ... → status ...".</div></div>'; return; }
+
+    if(res.arr && res.arr.length){
+      const wrap=document.createElement("div");
+      const {table, cols} = renderTabela(res.arr);
+      wrap.appendChild(table);
+      cont.innerHTML="";
+      criarCard('<i class="fa-solid fa-users"></i><h2>Lista de Funcionários</h2>', wrap);
+      ligarBusca(res.arr, cols, wrap);
+    } else {
+      const pre=document.createElement("pre"); pre.style.whiteSpace="pre-wrap"; pre.style.wordBreak="break-word";
+      pre.textContent = JSON.stringify(res.json ?? [], null, 2);
+      cont.innerHTML="";
+      criarCard('<i class="fa-solid fa-circle-info"></i><h2>Dados recebidos (JSON)</h2>', pre);
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", carregarLista);
+  </script>
+  <!-- scripts globais (com fallback para js/js/...) -->
+<script>
+(function () {
+  function inject(src, cb){ var s=document.createElement('script'); s.src=src; s.onload=cb; s.onerror=cb; document.body.appendChild(s); }
+  inject('./js/config.js', function () { if (typeof BASE_URL === 'undefined') inject('./js/js/config.js', function(){}); });
+  inject('./js/auth.js',   function () { if (typeof logout   !== 'function') inject('./js/js/auth.js',   function(){}); });
+})();
+</script>
+
+<!-- garante o botão Sair e liga o clique (fallback caso auth.js não carregue) -->
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  // Protege a página (opcional): sem login -> Login
+  if (!localStorage.getItem('authBasic')) { window.location.href = 'Login.HTML'; return; }
+
+  // Garante que exista o link Sair no menu
+  var nav = document.querySelector('.main-nav');
+  if (nav && !document.getElementById('btnSair')) {
+    var a = document.createElement('a');
+    a.className = 'main-nav__link'; a.id = 'btnSair'; a.href = '#'; a.textContent = 'Sair';
+    nav.appendChild(a);
+  }
+
+  // Liga o clique mesmo sem auth.js
+  document.addEventListener('click', function (e) {
+    if (e.target && e.target.id === 'btnSair') {
+      e.preventDefault();
+      if (typeof logout === 'function') logout();
+      else { localStorage.removeItem('authBasic'); window.location.href = 'Login.HTML'; }
+    }
+  });
+});
+</script>
+</body>
+</html>

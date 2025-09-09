@@ -1,0 +1,100 @@
+body {
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-family: "Roboto", sans-serif;
+}
+
+.background-blur {
+    inset: 0;
+    position: fixed;
+    background-image: url(../Imagem/Imagem-1.jpeg);
+    background-repeat: no-repeat;
+    background-size: cover;
+    background-position: center center;
+    filter: blur(5px);
+    z-index: -1;
+}
+
+.login-card {
+    background-color: rgba(255, 255, 255, 0.2);
+    border: 1px solid rgba(255, 255, 255, 0.3); 
+    border-radius: 15px;
+    backdrop-filter: blur(20px);
+    padding: 30px 40px;
+    width: 350px;
+    display: flex;
+    flex-direction: column;
+    gap: 30px;
+    color: #cccccc;
+}
+
+.login-card__header {
+    text-align: center;
+    font-size: 14px;
+    letter-spacing: 2px;
+    color: #FFFFFF;
+}
+
+.login-card__body {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.input-group {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    border-bottom: 1px solid #FFFFFF;
+    padding-bottom: 10px;
+}
+
+.input-group i {
+    font-size: 16px;
+    color: #FFFFFF;
+}
+
+.input-group__field {
+    flex-grow: 1; 
+    background: none;
+    border: none;
+    outline: none;
+    color: #FFFFFF;
+    font-size: 16px;
+}
+
+.input-group__field::placeholder {
+    color: #FFFFFF;
+}
+
+.login-card__footer {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.footer-actions {
+    display: flex;
+    justify-content: space-between;
+    font-size: 14px;
+}
+
+.footer-actions a {
+    color: #cccccc;
+    text-decoration: none;
+}
+
+.button--login {
+    background-color: rgba(59, 56, 56, 0.4);
+    color: #FFFFFF;
+    border: none;
+    padding: 15px;
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    text-align: center;
+    text-decoration: none;
+}
